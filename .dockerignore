@@ -1,0 +1,8 @@
+.git/
+.github/
+.tools/
+bin/
+data/
+*.exe
+*.log
+

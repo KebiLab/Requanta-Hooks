@@ -1,0 +1,14 @@
+services:
+  requanta:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      REQUANTA_BASE_URL: http://localhost:8080
+    volumes:
+      - requanta-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  requanta-data:
+
