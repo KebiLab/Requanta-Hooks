@@ -1,5 +1,6 @@
 # Build artifacts
 /bin/
+/dist/
 *.exe
 *.test
 coverage.out
@@ -13,4 +14,3 @@ coverage.out
 .idea/
 .vscode/
 .DS_Store
-
