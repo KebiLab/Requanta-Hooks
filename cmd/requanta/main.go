@@ -14,6 +14,7 @@ import (
 	"github.com/KebiLab/Requanta-Hooks/internal/events"
 	"github.com/KebiLab/Requanta-Hooks/internal/httpapi"
 	"github.com/KebiLab/Requanta-Hooks/internal/store"
+	"github.com/KebiLab/Requanta-Hooks/internal/web"
 )
 
 var version = "dev"
@@ -36,6 +37,7 @@ func main() {
 		MaxBodyBytes:  cfg.MaxBodyBytes,
 		ReplayTimeout: cfg.ReplayTimeout,
 		Version:       version,
+		Frontend:      web.Handler(),
 	})
 
 	server := &http.Server{

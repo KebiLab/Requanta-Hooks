@@ -84,6 +84,7 @@ func New(options Options) http.Handler {
 	mux.HandleFunc("/hooks/{token}", server.capture)
 	if options.Frontend != nil {
 		mux.Handle("GET /{$}", options.Frontend)
+		mux.Handle("GET /assets/", options.Frontend)
 	} else {
 		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")

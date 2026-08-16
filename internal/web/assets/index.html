@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Capture, inspect, and replay webhooks with Requanta Hooks.">
+  <title>Requanta Hooks</title>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Requanta Hooks home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">Requanta</span>
+      <span class="brand-product">Hooks</span>
+    </a>
+    <div class="topbar-actions">
+      <a class="api-link" href="/api/health" target="_blank" rel="noreferrer">API health</a>
+      <span class="service-state" id="service-state"><i></i><span>Connecting</span></span>
+      <button class="button button-primary button-small" id="new-inbox-button" type="button">New inbox</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Webhook inboxes">
+      <div class="sidebar-heading">
+        <div>
+          <span class="eyebrow">Endpoints</span>
+          <h1>Inboxes</h1>
+        </div>
+        <span class="count-badge" id="inbox-count">0</span>
+      </div>
+      <nav class="inbox-list" id="inbox-list" aria-live="polite"></nav>
+      <div class="sidebar-note">
+        <span class="note-glyph" aria-hidden="true">↯</span>
+        <p>Every endpoint accepts any HTTP method and updates this trace in real time.</p>
+      </div>
+    </aside>
+
+    <main class="workspace" id="workspace">
+      <section class="welcome" id="welcome-view">
+        <div class="welcome-copy">
+          <span class="eyebrow">Webhook workbench · ready</span>
+          <h2>Start with an endpoint.</h2>
+          <p>Give an integration its own receiving URL. Requanta keeps every delivery close enough to inspect and replay.</p>
+          <button class="button button-primary" id="welcome-create-button" type="button">Create your first inbox</button>
+        </div>
+        <aside class="first-request" aria-label="How it works">
+          <div class="first-request-header"><span>FIRST DELIVERY</span><span>01—03</span></div>
+          <ol>
+            <li><b>01</b><div><strong>Create an endpoint</strong><span>Name it after the sender or environment.</span></div></li>
+            <li><b>02</b><div><strong>Send a request</strong><span>Any HTTP method, headers, and payload are captured.</span></div></li>
+            <li><b>03</b><div><strong>Inspect or replay</strong><span>Use the trace to verify a delivery or forward it again.</span></div></li>
+          </ol>
+          <code>POST /hooks/{secret-token}</code>
+        </aside>
+      </section>
+
+      <section class="inbox-view is-hidden" id="inbox-view">
+        <header class="inbox-header">
+          <div class="inbox-title-group">
+            <div class="live-orbit" aria-hidden="true"><span></span></div>
+            <div>
+              <span class="eyebrow">Active inbox</span>
+              <h2 id="active-inbox-name">—</h2>
+            </div>
+          </div>
+          <button class="icon-button danger-button" id="delete-inbox-button" type="button" aria-label="Delete inbox" title="Delete inbox">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5"/></svg>
+          </button>
+        </header>
+
+        <section class="endpoint-strip" aria-label="Webhook endpoint">
+          <div class="endpoint-meta">
+            <span class="endpoint-label">Your receiving URL</span>
+            <code id="endpoint-url">—</code>
+          </div>
+          <div class="endpoint-actions">
+            <button class="button button-quiet button-small" id="copy-curl-button" type="button">Copy cURL</button>
+            <button class="button button-primary button-small" id="copy-endpoint-button" type="button">Copy URL</button>
+          </div>
+        </section>
+
+        <div class="inspection-grid">
+          <section class="event-panel" aria-label="Captured requests">
+            <header class="panel-heading">
+              <div>
+                <span class="eyebrow">Incoming signal</span>
+                <h3>Request trace</h3>
+              </div>
+              <div class="stream-state" id="stream-state"><i></i><span>Waiting</span></div>
+            </header>
+            <div class="event-list" id="event-list"></div>
+          </section>
+
+          <section class="detail-panel" id="detail-panel" aria-label="Request inspector">
+            <div class="detail-empty" id="detail-empty">
+              <div class="crosshair" aria-hidden="true"><span></span></div>
+              <h3>No request selected</h3>
+              <p>Send a webhook to the endpoint or select an event from the trace.</p>
+            </div>
+            <div class="detail-content is-hidden" id="detail-content">
+              <header class="detail-heading">
+                <div class="request-identity">
+                  <span class="method-badge" id="detail-method">POST</span>
+                  <div>
+                    <h3 id="detail-path">/hooks/…</h3>
+                    <p id="detail-time">—</p>
+                  </div>
+                </div>
+                <button class="button button-quiet button-small" id="copy-event-button" type="button">Copy JSON</button>
+              </header>
+
+              <div class="metric-row">
+                <div><span>Source</span><strong id="detail-source">—</strong></div>
+                <div><span>Payload</span><strong id="detail-size">—</strong></div>
+                <div><span>Replays</span><strong id="detail-replays">0</strong></div>
+              </div>
+
+              <section class="inspector-section">
+                <header><h4>Payload</h4><span id="body-encoding">UTF-8</span></header>
+                <pre class="code-block" id="detail-body"><code></code></pre>
+              </section>
+
+              <section class="inspector-section">
+                <header><h4>Headers</h4><span id="header-count">0 fields</span></header>
+                <div class="header-table" id="detail-headers"></div>
+              </section>
+
+              <section class="inspector-section replay-section">
+                <header><h4>Replay request</h4><span>HTTP / HTTPS</span></header>
+                <form class="replay-form" id="replay-form">
+                  <label for="replay-url">Destination URL</label>
+                  <div class="input-action">
+                    <input id="replay-url" name="target_url" type="url" placeholder="https://api.example.com/webhooks" required autocomplete="url">
+                    <button class="button button-primary" type="submit">Replay</button>
+                  </div>
+                </form>
+                <div class="replay-history" id="replay-history"></div>
+              </section>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="modal" id="inbox-dialog">
+    <form method="dialog" class="modal-card" id="inbox-form">
+      <div class="modal-mark" aria-hidden="true"><span></span></div>
+      <span class="eyebrow">New receiving endpoint</span>
+      <h2>Name this inbox</h2>
+      <p>Use a name tied to the sender or event stream, such as “Stripe sandbox”.</p>
+      <label for="inbox-name">Inbox name</label>
+      <input id="inbox-name" name="name" maxlength="80" placeholder="Stripe sandbox" required autofocus>
+      <div class="modal-actions">
+        <button class="button button-quiet" value="cancel" type="button" id="cancel-dialog-button">Cancel</button>
+        <button class="button button-primary" value="create" type="submit">Create endpoint</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
