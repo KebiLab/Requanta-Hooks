@@ -1,0 +1,16 @@
+# Build artifacts
+/bin/
+*.exe
+*.test
+coverage.out
+
+# Runtime data
+/data/
+*.log
+
+# Local tooling and editor files
+/.tools/
+.idea/
+.vscode/
+.DS_Store
+
