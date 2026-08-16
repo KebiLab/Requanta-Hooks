@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -12,6 +11,9 @@ import (
 	"time"
 
 	"github.com/KebiLab/Requanta-Hooks/internal/config"
+	"github.com/KebiLab/Requanta-Hooks/internal/events"
+	"github.com/KebiLab/Requanta-Hooks/internal/httpapi"
+	"github.com/KebiLab/Requanta-Hooks/internal/store"
 )
 
 var version = "dev"
@@ -20,37 +22,47 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	cfg := config.Load(logger)
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok", "version": version})
-	})
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("Requanta Hooks is running.\n"))
+	storage, err := store.Open(cfg.DataFile, cfg.MaxEvents)
+	if err != nil {
+		logger.Error("failed to open data store", "error", err, "path", cfg.DataFile)
+		os.Exit(1)
+	}
+	broker := events.NewBroker()
+	handler := httpapi.New(httpapi.Options{
+		Store:         storage,
+		Broker:        broker,
+		Logger:        logger,
+		BaseURL:       cfg.BaseURL,
+		MaxBodyBytes:  cfg.MaxBodyBytes,
+		ReplayTimeout: cfg.ReplayTimeout,
+		Version:       version,
 	})
 
 	server := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
 
 	shutdownSignals, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	serverErrors := make(chan error, 1)
 	go func() {
 		logger.Info("requanta hooks started", "addr", cfg.Addr, "version", version)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("server stopped unexpectedly", "error", err)
-			os.Exit(1)
+			serverErrors <- err
 		}
 	}()
 
-	<-shutdownSignals.Done()
+	select {
+	case <-shutdownSignals.Done():
+	case err := <-serverErrors:
+		logger.Error("server stopped unexpectedly", "error", err)
+		return
+	}
 	logger.Info("shutting down")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
